@@ -1,0 +1,593 @@
+/*
+ * XiTags stylesheet.
+ *
+ * Loaded into the main window (for the items-list column) and into the modal
+ * tag editor dialog. Zotero 7+ UI is built on modern flexbox, so only standard
+ * CSS is used here (no -moz-box-* / XUL layout properties).
+ */
+
+/* --------------------------------------------------------------------------
+   Items-list column: tag chips
+   -------------------------------------------------------------------------- */
+
+.xitags-cell {
+	display: flex !important;
+	align-items: center;
+	gap: 4px;
+	overflow: hidden;
+	padding-left: 6px !important;
+	cursor: pointer;
+    /* Let the cell keep its natural width; the column resizes it. */
+	min-width: 0;
+}
+
+/*
+ * `.clickable` is the ONLY hook Zotero's item tree offers to stop a mouse click
+ * on a cell from also selecting the row (virtualized-table.js, _captureMouseUpDown).
+ * But Zotero's own stylesheet styles .cell.clickable as a small centred icon
+ * button:   { display:flex; justify-content:center; padding:0 }
+ * which fights the chip layout above. Undo just those two properties, scoped to
+ * our column. Selectors are prefixed with Zotero's container so they out-rank
+ * Zotero's `.virtualized-table .cell.clickable` (specificity 0,3,0) without
+ * relying on !important.
+ *
+ * `align-self: stretch` makes the cell as tall as its ROW. Zotero lays each row
+ * out with `align-items: center` (.virtualized-table .row), which sizes every
+ * cell to its own content: a tagged cell is as tall as its 20px chip, but an
+ * UNTAGGED cell's only child is an empty filler, so the cell was 0px tall -
+ * measured in Zotero: [424,165,299,0] - and had no area to click. A click there
+ * landed on the row, not on the cell, so the editor never opened.
+ */
+#zotero-items-tree .virtualized-table .cell.clickable.xitags-cell {
+	justify-content: flex-start;
+	padding: 0 0 0 6px;
+	align-self: stretch;
+}
+
+/* A subtle hover affordance so it is obvious the cell is clickable. */
+.xitags-cell:not(.xitags-cell-empty):hover {
+	filter: brightness(1.06);
+}
+
+/* Rows with nothing to edit (collections, searches, spacers): inert. */
+.xitags-cell-empty {
+	cursor: default;
+}
+
+/*
+ * An UNTAGGED ITEM can still be edited - clicking its cell opens the tag
+ * editor - but the cell shows NO text. `-add` exists only to win back the
+ * pointer cursor from `.xitags-cell-empty` (so it has to come after it).
+ */
+.xitags-cell-add {
+	cursor: pointer;
+}
+
+/*
+ * The pointer cursor, for every cell that opens the editor, at Zotero's
+ * specificity. Zotero's `.virtualized-table .cell { cursor: default }`
+ * (0,2,0) out-ranks the plain `.xitags-cell` and `.xitags-cell-add` rules
+ * (0,1,0) above, so in Zotero BOTH kinds of clickable cell - tagged as well
+ * as untagged - showed the default arrow. A non-item row (`.xitags-cell-empty`
+ * without `-add`) is not matched, and keeps the default cursor.
+ */
+#zotero-items-tree .virtualized-table .cell.xitags-cell:not(.xitags-cell-empty),
+#zotero-items-tree .virtualized-table .cell.xitags-cell-add {
+	cursor: pointer;
+}
+
+/*
+ * The untagged cell's one child. It draws nothing; it is there so that the
+ * click always lands on an element inside the cell. It is the CELL that is
+ * stretched to the row (align-self, above); the filler then fills the cell.
+ */
+.xitags-cell-filler {
+	flex: 1 1 auto;
+	align-self: stretch;
+}
+
+.xitags-chip {
+	display: inline-flex;
+	align-items: center;
+	flex: 0 0 auto;
+	max-width: 100%;
+	/* Explicit box model: Zotero's `.cell` sets box-sizing:border-box on the
+	 * cell, and plain chips add a 1px border - keep every chip exactly 20px. */
+	box-sizing: border-box;
+	height: 20px;
+	padding: 0 7px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	font-size: 11px;
+	line-height: 20px;
+	white-space: nowrap;
+	/* Fallbacks; --xitags-bg / --xitags-fg are set inline per chip. */
+	--xitags-bg: #e6e6e6;
+	--xitags-fg: #333;
+	background: var(--xitags-bg);
+	color: var(--xitags-fg);
+}
+
+.xitags-chip-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 100%;
+}
+
+/*
+ * Tags without a Zotero color.
+ *
+ * The user chose "Zotero-assigned colors only", so an uncolored tag must stay
+ * visibly neutral - but it still has to be recognisable as a chip. A tint alone
+ * is not enough: 10% of the text colour on Zotero's white rows is #e8e8e8,
+ * a 1.23:1 contrast against the row, i.e. below the 3:1 needed to perceive a
+ * UI boundary. So the shape is carried by a real border instead. The border is
+ * currentColor mixed into the row at 48%: measured against Zotero's light theme
+ * (#ffffff rows, #1a1a1a text) that is #919191 = 3.15:1, the smallest round mix
+ * that clears 3:1; on a selected row (#1a1a1a) it is #888888 = 4.91:1.
+ */
+.xitags-chip-plain {
+	background: color-mix(in srgb, currentColor 5%, transparent);
+	border: 1px solid color-mix(in srgb, currentColor 48%, transparent);
+	color: inherit;
+}
+
+/* On a selected row the background is dark and the text light; keep the plain
+ * chip's border readable by leaning on the (now light) text colour. */
+.row[aria-selected] .xitags-chip-plain,
+.row.target .xitags-chip-plain {
+	background: rgba(255, 255, 255, 0.12);
+}
+
+/* "+N" overflow chip. */
+.xitags-chip-more {
+	background: transparent;
+	color: inherit;
+	opacity: 0.7;
+	padding: 0 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Modal tag editor dialog
+   -------------------------------------------------------------------------- */
+
+/* Fill the window instead of fixing a width: the window is user-resizable and
+   Firefox restores its last size, so the content must follow it.
+
+   The dialog is an HTML document (see tagsDialog.xhtml), and its sizing chain
+   is CSS flexbox all the way down:
+
+       html.vbox.flex  ->  body.vbox.flex  ->  #xitags-container.vbox.flex
+
+   Zotero's stylesheet gives every link of that chain display:flex,
+   flex-direction:column and flex:1. What it does not give the ROOT is a
+   height: an html element is only as tall as its content unless told
+   otherwise, and "flex: 1" on the body then has nothing to divide up. That
+   one rule below is what makes the chain reach the window. */
+
+html#xitags-window {
+	/* The root has no parent to inherit a height from, so it takes the window. */
+	height: 100%;
+	/* `flex: 1` on a column child is a MINIMUM of `auto`, which means "never
+	   smaller than my content". That would stop the tag list from ever
+	   shrinking, so a long tag list would grow the window instead of
+	   scrolling inside it. `min-height: 0` lifts that floor. */
+	min-height: 0;
+}
+
+/* The body is the middle link. Zotero's .vbox/.flex make it a growing column;
+   it only needs the same shrink floor, and to not add its own scrollbars or
+   margins (the tag list is the part that scrolls). */
+#xitags-window > body {
+	margin: 0;
+	min-height: 0;
+	overflow: hidden;
+	box-sizing: border-box;
+}
+
+#xitags-container {
+	/* Take all the height and width the body offers (same as Zotero's .flex). */
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	/* In a column, children stretch across the width only if the container
+	   itself has a width. Stretch it to the body's full width. */
+	width: 100%;
+	gap: 10px;
+	padding: 12px 16px;
+	font-size: 13px;
+	min-height: 0;
+	box-sizing: border-box;
+	/* When the window is too short for everything - the list of existing
+	   tags is always shown, and at the minimum window size (320px) header +
+	   tag list + add row + existing tags + hint + footer do not fit - the
+	   content SCROLLS here, instead of the lists being squeezed (their
+	   flex-shrink is 0, so they keep the height their tags need). Nothing is
+	   cut off: the footer is reached by scrolling. */
+	overflow-y: auto;
+}
+
+/* Nothing inside the container is ever squeezed by a short window: each
+   child keeps the height its content needs, and the container scrolls
+   (overflow-y, above) when they do not all fit. The lists still scroll on
+   their own once they reach their caps. */
+#xitags-container > * {
+	flex-shrink: 0;
+}
+
+.xitags-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.xitags-item-icon {
+	width: 16px;
+	height: 16px;
+	flex: 0 0 auto;
+}
+
+.xitags-header-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.xitags-item-title {
+	font-weight: 600;
+	font-size: 14px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.xitags-item-subtitle {
+	font-size: 12px;
+	opacity: 0.7;
+}
+
+.xitags-section-title {
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.65;
+}
+
+.xitags-tag-list {
+	display: flex;
+	align-content: flex-start;
+	flex-wrap: wrap;
+	gap: 6px;
+	/* Fits its tags. It grows as tags are added, up to about half the window
+	   (max-height), and scrolls only once there are more tags than that.
+	   The window does not stretch it: the content sits at the top of the
+	   window and the space below it is left empty.
+
+	   It is never SQUEEZED either. It used to shrink when the window was too
+	   short for everything, which cut rows off mid-height. Now every child
+	   of the container keeps its height (#xitags-container > *), and when
+	   the window is too short for header + tag list + add row + existing
+	   tags + hint + footer, the container scrolls. */
+	flex: 0 0 auto;
+	max-height: 50vh;
+	/* The cap is for the whole visible box. Without this, max-height would
+	   limit only the content and the padding and border would come on top
+	   of it, making the list 10px taller than half the window. */
+	box-sizing: border-box;
+	min-height: 30px;
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+	border-radius: 6px;
+}
+
+/* The "no tags yet" note takes the tag list's place when the list is empty. */
+.xitags-empty {
+	/* Fits its one line, like the tag list fits its tags. */
+	flex: 0 1 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0.6;
+	font-style: italic;
+	padding: 4px 2px;
+}
+
+/* One chip row per tag inside the modal. */
+.xitags-row {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 24px;
+	padding: 0 4px 0 4px;
+	border-radius: 12px;
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	--xitags-bg: transparent;
+}
+
+.xitags-row.has-color {
+	background: var(--xitags-bg);
+	color: var(--xitags-fg, #1a1a1a);
+}
+
+.xitags-row-name {
+	font-size: 12px;
+	max-width: 220px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.xitags-auto {
+	font-size: 10px;
+	opacity: 0.65;
+	padding: 0 5px;
+	border-radius: 8px;
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.xitags-swatch {
+	width: 14px;
+	height: 14px;
+	min-width: 14px;
+	padding: 0;
+	border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+	border-radius: 50%;
+	background: transparent;
+	cursor: pointer;
+}
+
+.xitags-swatch:hover {
+	outline: 2px solid var(--accent-color, #2ea8e5);
+}
+
+.xitags-remove {
+	min-width: 18px;
+	height: 18px;
+	padding: 0 4px;
+	border: none;
+	border-radius: 9px;
+	background: transparent;
+	color: inherit;
+	font-size: 14px;
+	line-height: 18px;
+	cursor: pointer;
+	opacity: 0.6;
+}
+
+.xitags-remove:hover {
+	background: color-mix(in srgb, currentColor 15%, transparent);
+	opacity: 1;
+}
+
+/* Add-tag input row */
+.xitags-add-row {
+	display: flex;
+	gap: 8px;
+}
+
+.xitags-add-input {
+	flex: 1;
+	height: 28px;
+	padding: 0 8px;
+	border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 5px;
+	background: transparent;
+	color: inherit;
+	font-size: 13px;
+}
+
+.xitags-add-input:focus {
+	outline: 2px solid var(--accent-color, #2ea8e5);
+	outline-offset: -1px;
+}
+
+.xitags-button {
+	height: 28px;
+	padding: 0 12px;
+	border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 5px;
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	color: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.xitags-button:hover {
+	background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+/* Footer sits at the bottom of the window; the Close button on the right. */
+.xitags-footer {
+	display: flex;
+	justify-content: flex-end;
+	padding-top: 10px;
+	/* No `margin-top: auto`: that would push the footer to the bottom of the
+	   window. The content sits at the top and the space below is left empty. */
+	border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.xitags-button-primary {
+	min-width: 80px;
+	font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Hidden elements
+   --------------------------------------------------------------------------
+
+   `hidden` does NOT work on these boxes by itself. They are divs with
+   `display: flex` set in an author rule below, and for HTML elements the
+   `hidden` attribute is only a "presentation attribute" (html.css), the
+   weakest thing in the cascade: any author rule outranks it. Without this
+   rule the "no tags yet" note and the dropdown are laid out at full size all
+   the time. The note is `flex: 1 1 auto`, so when that happens it silently
+   takes HALF the dialog's height, and the tag list gets only the other half. */
+#xitags-window [hidden] {
+	display: none !important;
+}
+
+/* Suggestions dropdown */
+/* The library's existing tags, always shown under the add-tag input.
+
+   A wrapping row of small chips. With many tags the list must not push the
+   dialog's buttons off screen, so it is capped (about six rows) and scrolls
+   within the cap. It is never SQUEEZED by a short window: every child of the
+   container keeps its height (#xitags-container > *), and when the window is
+   too short for everything the container scrolls instead. */
+.xitags-suggest {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	max-height: 132px;
+	overflow-y: auto;
+	align-content: flex-start;
+	/* Makes the list the offsetParent of its rows, so a row's offsetTop is
+	   its place IN THE LIST. tagsDialog.js (_scrollRowIntoView) scrolls the
+	   list from that, and from nothing else. */
+	position: relative;
+}
+
+/* The heading over the list of existing tags. */
+.xitags-section-title-suggest {
+	margin-top: 2px;
+}
+
+.xitags-suggest-item {
+	padding: 2px 8px;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	font-size: 12px;
+	cursor: pointer;
+	/* Keep keyboard-highlighted items visible when the list scrolls. */
+	scroll-margin: 4px;
+}
+
+/* Keyboard highlight (arrow keys). */
+.xitags-suggest-item.active {
+	border-color: var(--accent-color, #2ea8e5);
+	background: color-mix(in srgb, var(--accent-color, #2ea8e5) 18%, transparent);
+}
+
+.xitags-suggest-item:hover {
+	background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+/* A tag that is already on the item. It stays in the list (the list shows
+   every existing tag) but is dimmed with a check mark, is not a click
+   target, and is skipped by the arrow keys. */
+.xitags-suggest-item.xitags-suggest-on-item {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.xitags-suggest-item.xitags-suggest-on-item:hover {
+	background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.xitags-suggest-mark {
+	margin-left: 5px;
+	font-size: 11px;
+}
+
+/* Shown in place of the tags when the typed text matches none of them. */
+.xitags-suggest-note {
+	font-size: 12px;
+	font-style: italic;
+	opacity: 0.6;
+	padding: 2px 0;
+}
+
+/* A tag that already has a color shows its dot, like the chips in the column. */
+.xitags-suggest-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 5px;
+	border-radius: 50%;
+	background: var(--xitags-bg, transparent);
+	vertical-align: middle;
+}
+
+.xitags-hint {
+	font-size: 11px;
+	opacity: 0.6;
+	line-height: 1.4;
+}
+
+/* Color palette popover.
+
+   A popover, not part of any flow: `position: fixed` takes it out of the
+   dialog's flex layout and out of the tag list's scroll area, and makes it
+   ignore every ancestor's `overflow`, so nothing can clip it. (It used to be
+   inserted inside the tag row, a 24px chip in the scrolling list, and the
+   list cut it off at the row's bottom edge.)
+
+   tagsDialog.js (_placePalette) sets `top` and `left` in viewport
+   coordinates, which is exactly what `fixed` uses. */
+.xitags-palette {
+	position: fixed;
+	/* Above the tag rows and the suggestion dropdown. */
+	z-index: 10;
+	display: inline-flex;
+	align-items: center;
+	/* One line while the window has room for it (about 325px: 9 tiles, the
+	   gaps and "No color"); it wraps only when the window is narrower than
+	   that, instead of always breaking onto two lines.
+	   
+	   The cap is what makes it wrap: a fixed-position box otherwise shrink-
+	   wraps to the width of all its items on one line, however narrow the
+	   window, and its right-hand tiles would hang off-screen. 100vw is the
+	   window's width; the 16px leaves the 8px margin that _placePalette
+	   keeps from each edge (tagsDialog.js). */
+	max-width: calc(100vw - 16px);
+	flex-wrap: wrap;
+	gap: 6px;
+	/* No margin: the placement maths owns every pixel around the palette. */
+	margin: 0;
+	padding: 6px;
+	border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+	border-radius: 8px;
+	/* Not transparent: the rows it floats over must not show through. */
+	background: var(--material-panel, -moz-dialogbackgroundcolor);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.xitags-palette-tile {
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: 50%;
+	cursor: pointer;
+}
+
+.xitags-palette-tile:hover {
+	transform: scale(1.1);
+}
+
+.xitags-palette-tile.selected {
+	border-color: currentColor;
+}
+
+.xitags-palette-none {
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 11px;
+	background: transparent;
+	color: inherit;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.xitags-palette-none:disabled {
+	opacity: 0.4;
+	cursor: default;
+}

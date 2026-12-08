@@ -1,0 +1,127 @@
+<?xml version="1.0"?>
+<!--
+  XiTags - modal tag editor for a single item.
+
+  The document is an XHTML window (its root element is `html`, id
+  `xitags-window`), like Zotero's own resizable editor
+  (integration/citationDialog.xhtml), and the whole sizing chain is CSS
+  flexbox, with no XUL box in it:
+
+      html.vbox.flex  ->  body.vbox.flex  ->  div#xitags-container.vbox.flex
+
+  Every link carries Zotero's two utility classes. `.vbox` is
+  display:flex; flex-direction:column and `.flex` is flex:1. The classes on
+  the ROOT are the ones that matter most: an html element is a plain block box
+  by default, and `flex: 1` on the body does nothing unless its parent is a
+  flex container. Without `vbox flex` on the root the body falls back to its
+  content height, and the content then sits at the top of the window at its
+  natural size however much the window is resized.
+
+  Earlier this dialog was a XUL window holding a XUL vbox that was styled with
+  CSS `flex`. XUL boxes are laid out by XUL's own box system, not by CSS
+  flexbox, so that vbox never stretched to the window. Keeping ONE layout
+  system, CSS flexbox all the way down, fixes that.
+
+  Same shape as Zotero's citation dialog: a fixed `windowtype` plus `persist`,
+  so Firefox itself stores the window's size and position and restores them on
+  the next open. No preference code is needed for that on our side.
+
+  `width`/`height` are the FIRST-open defaults. Firefox replaces them with the
+  persisted values once the user has resized the window.
+
+  NOTE: this comment is written without any markup tags on purpose. An HTML
+  parser that meets a body start tag inside a comment in the document's head
+  ends the head there, and the real body is then ignored.
+-->
+<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/zotero.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/zotero.css"?>
+<?xml-stylesheet href="chrome://xitags/content/xitags.css" type="text/css"?>
+
+<html
+	id="xitags-window"
+	class="vbox flex"
+	xmlns="http://www.w3.org/1999/xhtml"
+	windowtype="zotero:xitags-tag-dialog"
+	persist="screenX screenY width height sizemode"
+	width="720"
+	height="560"
+	minwidth="480"
+	minheight="320"
+	>
+	<head>
+		<title>Edit Tags</title>
+		<meta charset="utf-8" />
+		<!--
+			Zotero core globals (Zotero, Services, ...), then this dialog's own
+			code, loaded with script elements in document order, exactly as
+			Zotero's two HTML-rooted windows do it (integration/citationDialog.xhtml,
+			integration/progressBar.xhtml).
+
+			The dialog script only DEFINES Zotero_XiTags_Dialog when it loads; it
+			uses Zotero, Services, document and window from inside its methods,
+			which run from the window's `load` event. So all it needs at load
+			time is that the script runs in the window scope, which a classic
+			script element gives it: the top-level `var` becomes a property of
+			the window.
+
+			There is deliberately NO onload attribute on the body. Zotero's own
+			HTML-rooted windows do not use one (neither
+			integration/citationDialog.xhtml nor integration/progressBar.xhtml
+			has it); progressBar.js registers its handlers from the script:
+
+			    window.addEventListener("load", Zotero_ProgressBar.onLoad);
+
+			tagsDialog.js does the same at its end. Registering from the script
+			is also the safe order: the script is in the head, so its listener
+			exists before the document finishes parsing, and `load` fires only
+			after the whole document exists.
+		-->
+		<script src="chrome://zotero/content/include.js" />
+		<script src="chrome://xitags/content/tagsDialog.js" />
+	</head>
+
+	<body class="vbox flex">
+		<div id="xitags-container" class="vbox flex">
+			<div id="xitags-header" class="xitags-header">
+				<img id="xitags-item-icon" class="xitags-item-icon" alt="" />
+				<div class="xitags-header-text">
+					<div id="xitags-item-title" class="xitags-item-title"></div>
+					<div id="xitags-item-subtitle" class="xitags-item-subtitle"></div>
+				</div>
+			</div>
+
+			<div class="xitags-section-title">Current tags</div>
+			<!-- Fits its tags: grows with them up to about half the window, then scrolls. -->
+			<div id="xitags-tag-list" class="xitags-tag-list"></div>
+			<div id="xitags-empty" class="xitags-empty" hidden="true">This item has no tags yet.</div>
+
+			<div class="xitags-section-title">Add a tag</div>
+			<!-- `autocomplete="off"` and `role="combobox"`: the browser's own
+			     autocomplete would cover ours, and the roles let a screen reader
+			     announce the dropdown. -->
+			<div class="xitags-add-row">
+				<input id="xitags-add-input" class="xitags-add-input" type="text"
+					role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="xitags-suggest"
+					placeholder="Type a new tag, or pick an existing one"
+					autocomplete="off" />
+				<button id="xitags-add-button" class="xitags-button" type="button">Add</button>
+			</div>
+			<!-- The library's existing tags. ALWAYS shown (never hidden): every
+			     tag with nothing typed, narrowed to those containing the typed
+			     text. Tags already on the item are listed too, marked with a
+			     check mark. `role="listbox"` lets a screen reader announce it. -->
+			<div class="xitags-section-title xitags-section-title-suggest">Available tags</div>
+			<div id="xitags-suggest" class="xitags-suggest" role="listbox"></div>
+			<div id="xitags-hint" class="xitags-hint">
+				Press Enter to add the typed tag, or the highlighted one. Click a color swatch to set that tag's color for the whole library.
+			</div>
+
+			<!-- Footer: sits directly under the content. The window is taller than
+			     the content needs, so the space below the footer is left empty. -->
+			<div class="xitags-footer">
+				<button id="xitags-close-button" class="xitags-button xitags-button-primary" type="button">Close</button>
+			</div>
+		</div>
+	</body>
+</html>

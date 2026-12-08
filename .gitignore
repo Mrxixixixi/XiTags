@@ -1,0 +1,17 @@
+# Build output
+build/
+*.xpi
+!addon/**/*.xpi
+
+# Dependencies / caches
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp

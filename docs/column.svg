@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="276" viewBox="0 0 860 276" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">XiTags column in the Zotero items list / Zotero 条目列表中的 XiTags 列</title>
+<desc id="d">One chip per tag in a Tags column: colored, plain, +N overflow, and a blank untagged cell. / Tags 列中每个标签一个芯片：有色、无色、+N 折叠，以及留白的无标签单元格。</desc>
+<style>
+.t{font-size:13px;fill:#1a1a1a}.tw{font-size:13px;fill:#fff}.h{font-size:11px;font-weight:600;fill:#555;letter-spacing:.3px}
+.c{font-size:11px}.c12{font-size:12px}.w{fill:#fff}
+.badge{fill:#2ea8e5}.bt{font-size:10px;font-weight:700;fill:#fff;text-anchor:middle}
+.call{font-size:12px;fill:#1a1a1a;font-weight:600}.zh{font-size:11px;fill:#666}
+.sec{font-size:11px;font-weight:600;fill:#555;letter-spacing:.4px}
+.small{font-size:11px;fill:#666}.b{font-weight:600}
+</style>
+<rect x="0" y="0" width="600" height="230" rx="8" fill="#fff" stroke="#c8c8c8"/>
+<path d="M8 0 H592 A8 8 0 0 1 600 8 V34 H0 V8 A8 8 0 0 1 8 0 Z" fill="#f2f2f2"/>
+<text x="14" y="22" class="t" opacity=".7">Zotero — My Library / 我的文库</text>
+<rect x="0" y="34" width="600" height="28" rx="0" fill="#f7f7f7"/>
+<text x="14" y="53" class="h">Title / 标题</text>
+<text x="250" y="53" class="h">Year / 年份</text>
+<rect x="308" y="35" width="292" height="26" rx="3" fill="#e2f1fb" stroke="#2ea8e5"/>
+<text x="318" y="53" class="h" fill="#0b6b9e">Tags / 标签</text>
+<line x1="0" y1="62" x2="600" y2="62" stroke="#dcdcdc"/>
+<text x="14" y="81" class="t">Deep Learning</text>
+<text x="250" y="81" class="t">2016</text>
+<rect x="314" y="67" width="59" height="20" rx="10" fill="#FF6666"/>
+<text x="343.5" y="81.5" class="c" text-anchor="middle">to-read</text>
+<rect x="377" y="67" width="28" height="20" rx="10" fill="#5FB236"/>
+<text x="391" y="81.5" class="c" text-anchor="middle">ML</text>
+<rect x="409" y="67" width="47" height="20" rx="10" fill="#f2f2f2" stroke="#919191"/>
+<text x="432.5" y="81.5" class="c" text-anchor="middle">draft</text>
+<rect x="460" y="67" width="20" height="20" rx="10" fill="transparent"/>
+<text x="470" y="81.5" class="c" text-anchor="middle">+3</text>
+<rect x="0" y="92" width="600" height="30" rx="0" fill="#1a1a1a"/>
+<text x="14" y="111" class="tw">Attention Is All You Need</text>
+<text x="250" y="111" class="tw">2017</text>
+<rect x="314" y="97" width="34" height="20" rx="10" fill="#2EA8E5"/>
+<text x="331" y="111.5" class="c" text-anchor="middle">NLP</text>
+<rect x="352" y="97" width="34" height="20" rx="10" fill="#A28AE5"/>
+<text x="369" y="111.5" class="c" text-anchor="middle">key</text>
+<rect x="390" y="97" width="53" height="20" rx="10" fill="rgba(255,255,255,0.12)" stroke="#888"/>
+<text x="416.5" y="111.5" class="c w" text-anchor="middle">theory</text>
+<text x="14" y="141" class="t">A Survey of LLM Agents</text>
+<text x="250" y="141" class="t">2023</text>
+<rect x="308" y="123" width="292" height="28" rx="0" fill="#e2f1fb" opacity=".4"/>
+<rect x="0" y="152" width="600" height="30" rx="0" fill="#f7f7f7"/>
+<text x="14" y="171" class="t">Zotero 7 for Developers</text>
+<text x="250" y="171" class="t">2024</text>
+<rect x="314" y="157" width="34" height="20" rx="10" fill="#FF8C19"/>
+<text x="331" y="171.5" class="c" text-anchor="middle">doc</text>
+<text x="14" y="201" class="t">ImageNet</text>
+<text x="250" y="201" class="t">2009</text>
+<rect x="314" y="187" width="28" height="20" rx="10" fill="#009980"/>
+<text x="328" y="201.5" class="c" text-anchor="middle">cv</text>
+<rect x="346" y="187" width="59" height="20" rx="10" fill="#576DD9"/>
+<text x="375.5" y="201.5" class="c" text-anchor="middle">dataset</text>
+<line x1="0" y1="212" x2="600" y2="212" stroke="#dcdcdc"/>
+<circle class="badge" cx="417" cy="77" r="8"/><text x="417" y="80.5" class="bt">1</text>
+<circle class="badge" cx="468" cy="77" r="8"/><text x="468" y="80.5" class="bt">2</text>
+<circle class="badge" cx="492" cy="77" r="8"/><text x="492" y="80.5" class="bt">3</text>
+<circle class="badge" cx="514" cy="137" r="8"/><text x="514" y="140.5" class="bt">4</text>
+<circle class="badge" cx="630" cy="75" r="8"/><text x="630" y="78.5" class="bt">1</text>
+<text x="648" y="79" class="call">Colored chip</text>
+<text x="648" y="95" class="small">Zotero tag color; text picked for contrast</text>
+<text x="648" y="110" class="zh">有色芯片：使用 Zotero 标签色，文字颜色按对比度自动选择</text>
+<circle class="badge" cx="630" cy="125" r="8"/><text x="630" y="128.5" class="bt">2</text>
+<text x="648" y="129" class="call">Plain chip</text>
+<text x="648" y="145" class="small">A tag without a color</text>
+<text x="648" y="160" class="zh">无色芯片：没有设置颜色的标签</text>
+<circle class="badge" cx="630" cy="175" r="8"/><text x="630" y="178.5" class="bt">3</text>
+<text x="648" y="179" class="call">+N overflow</text>
+<text x="648" y="195" class="small">More tags than maxChips; hover for the list</text>
+<text x="648" y="210" class="zh">+N：标签数超过 maxChips，悬停可见完整列表</text>
+<circle class="badge" cx="630" cy="225" r="8"/><text x="630" y="228.5" class="bt">4</text>
+<text x="648" y="229" class="call">Untagged item</text>
+<text x="648" y="245" class="small">Blank, but still clickable</text>
+<text x="648" y="260" class="zh">无标签条目：留白，点击仍可添加标签</text>
+</svg>

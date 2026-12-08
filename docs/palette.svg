@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="238" viewBox="0 0 460 238" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">XiTags color palette / XiTags 调色板</title>
+<desc id="d">Zotero's nine tag colors plus a No color button, shown as a popover under a tag's swatch. / Zotero 的九种标签颜色加“无颜色”按钮，以弹出层显示在标签色块下方。</desc>
+<style>
+.t{font-size:13px;fill:#1a1a1a}.tw{font-size:13px;fill:#fff}.h{font-size:11px;font-weight:600;fill:#555;letter-spacing:.3px}
+.c{font-size:11px}.c12{font-size:12px}.w{fill:#fff}
+.badge{fill:#2ea8e5}.bt{font-size:10px;font-weight:700;fill:#fff;text-anchor:middle}
+.call{font-size:12px;fill:#1a1a1a;font-weight:600}.zh{font-size:11px;fill:#666}
+.sec{font-size:11px;font-weight:600;fill:#555;letter-spacing:.4px}
+.small{font-size:11px;fill:#666}.b{font-weight:600}
+</style>
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.18"/></filter></defs>
+<text x="230" y="14" class="small" text-anchor="middle">Click a swatch → / 点击色块 →</text>
+<rect x="45" y="40" width="370" height="42" rx="8" fill="#fff" stroke="rgba(0,0,0,0.25)" filter="url(#sh)"/>
+<rect x="65" y="50" width="22" height="22" rx="11" fill="#FF6666"/>
+<rect x="93" y="50" width="22" height="22" rx="11" fill="#FF8C19"/>
+<rect x="121" y="50" width="22" height="22" rx="11" fill="#999999"/>
+<rect x="149" y="50" width="22" height="22" rx="11" fill="#5FB236"/>
+<rect x="177" y="50" width="22" height="22" rx="11" fill="#009980"/>
+<rect x="205" y="50" width="22" height="22" rx="11" fill="#2EA8E5" stroke="#1a1a1a" stroke-width="2"/>
+<rect x="233" y="50" width="22" height="22" rx="11" fill="#576DD9"/>
+<rect x="261" y="50" width="22" height="22" rx="11" fill="#A28AE5"/>
+<rect x="289" y="50" width="22" height="22" rx="11" fill="#A6507B"/>
+<rect x="321" y="50" width="74" height="22" rx="11" fill="none" stroke="rgba(0,0,0,0.3)"/>
+<text x="358" y="65" class="c" text-anchor="middle">No color</text>
+<circle class="badge" cx="188" cy="30" r="8"/><text x="188" y="33.5" class="bt">1</text>
+<circle class="badge" cx="358" cy="30" r="8"/><text x="358" y="33.5" class="bt">2</text>
+<circle class="badge" cx="22" cy="117" r="8"/><text x="22" y="120.5" class="bt">1</text>
+<text x="40" y="121" class="call">9 colors</text>
+<text x="40" y="137" class="small">Zotero's built-in tag palette; current color outlined</text>
+<text x="40" y="152" class="zh">Zotero 内置标签调色板，当前颜色带描边</text>
+<circle class="badge" cx="22" cy="167" r="8"/><text x="22" y="170.5" class="bt">2</text>
+<text x="40" y="171" class="call">No color</text>
+<text x="40" y="187" class="small">Clears the tag's color</text>
+<text x="40" y="202" class="zh">清除该标签的颜色</text>
+<text x="14" y="224" class="zh">Library-wide: the same tag changes color everywhere in this library. / 文库级：同一标签在整个文库中同步变色。</text>
+</svg>

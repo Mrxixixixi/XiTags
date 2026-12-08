@@ -1,0 +1,16 @@
+{
+  "name": "xitags",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zotero plugin: colored tag chips in an items-list column, with a click-to-edit tag modal.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/sandbox.test.mjs",
+    "icons": "node build.mjs --icons",
+    "check": "node build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
