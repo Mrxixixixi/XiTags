@@ -58,6 +58,12 @@ const loggedErrors = [];
 const registered = { columns: [], chrome: [], scripts: [] };
 const chromeMap = new Map();
 
+// `set` records what the plugin wrote, so a test can assert on a preference
+// the plugin should (or should not) have set. `get` serves those written
+// values back, like the real Zotero.Prefs: showColumnOnce() decides from
+// columnShownOnce, so a read after a write has to see it.
+const prefWrites = [];
+const prefStore = {};
 const Zotero = {
 	debug: (...a) => debugCalls.push(a.map(String).join(" ")),
 	// Zotero.logError / ItemTreeManager warnings. The real Zotero only logs these
@@ -68,8 +74,9 @@ const Zotero = {
 	getMainWindows: () => [],
 	Promise: { delay: () => Promise.resolve() },
 	Prefs: {
-		get: k => (/autoShowColumn$/.test(k) ? true : /columnWidth$/.test(k) ? 220 : /maxChips$/.test(k) ? 5 : undefined),
-		set: () => {},
+		get: k => k in prefStore ? prefStore[k]
+			: (/autoShowColumn$/.test(k) ? true : /columnWidth$/.test(k) ? 220 : /maxChips$/.test(k) ? 5 : undefined),
+		set: (k, v) => { prefWrites.push([k, v]); prefStore[k] = v; },
 	},
 	ItemTreeManager: {
 		// Mirrors Zotero's real validator (pluginAPIBase.mjs _validateObject):
@@ -388,12 +395,19 @@ const fakeDocument = {
 };
 
 const rows = {};
+// One column object, returned by every call: showColumnOnce() unhides it in
+// place (`col.hidden = false`), so the test has to see that write.
+const treeColumns = [{ dataKey: "title", hidden: false }, { dataKey: col.key, hidden: false }];
+let columnResets = 0;
+let columnPrefs = {};
 const itemsView = {
-	tree: { invalidate() {}, invalidateRow() {}, _resetColumns: async () => {} },
+	// `_resetColumns` is counted: showColumnOnce() force-shows the column by
+	// calling it, so the count tells a forced show from a column left alone.
+	tree: { invalidate() {}, invalidateRow() {}, _resetColumns: async () => { columnResets++; } },
 	_rowMap: { 42: 0 },
 	getRow: index => rows[index],
-	_getColumnPrefs: () => ({}),
-	_getColumns: () => [{ dataKey: "title", hidden: false }, { dataKey: col.key, hidden: false }],
+	_getColumnPrefs: () => columnPrefs,
+	_getColumns: () => treeColumns,
 };
 const win = {
 	document: fakeDocument,
@@ -718,6 +732,66 @@ eq(opened, null, "non-item row: must stay non-editable");
 opened = null;
 fire(cell2);
 eq(opened, null, "spacer row: must stay non-editable");
+
+// ===========================================================================
+// 6a. The column is force-shown at most ONCE, and then the user's
+//     column-picker choice is final. (README: "If you hide it afterwards, it
+//     stays hidden.")
+// ===========================================================================
+console.log("6a. column auto-show respects the column picker");
+// The tag column as Zotero stores it: hidden only if the user unticked it.
+const tagColumn = () => treeColumns.find(c => c.dataKey === col.key);
+// One plugin start for `win`: what hooks.onMainWindowLoad does for a window.
+const startOnce = async () => { await Zotero.XiTags.showColumnOnce(win); };
+// The preference that a fresh install starts with (prefs.js default).
+const freshInstall = () => { delete prefStore[Zotero.XiTags.PREFS.columnShownOnce]; };
+const shownOnce = () => prefStore[Zotero.XiTags.PREFS.columnShownOnce];
+const userHides = () => { columnPrefs = { [col.key]: { hidden: true } }; tagColumn().hidden = true; };
+const resetsAfter = async () => { const before = columnResets; await startOnce(); return columnResets - before; };
+
+// (a) A FRESH INSTALL: the column is visible by default, so nothing is
+//     forced. The first run must still count as spent.
+freshInstall();
+columnPrefs = {}; tagColumn().hidden = false;
+eq(await resetsAfter(), 0, "fresh install: the column is already visible, so nothing is force-shown");
+eq(shownOnce(), true, "fresh install: the first run must still be recorded as spent");
+eq(tagColumn().hidden, false, "fresh install: the column is visible");
+
+// (b) ...so that when the user then hides it in the column picker, the next
+//     start leaves it hidden. This is the bug: the first run used NOT to
+//     count, and the user's first hide was undone on the next start.
+userHides();
+eq(await resetsAfter(), 0, "user hid the column after a fresh install: the next start must not force it back on");
+eq(tagColumn().hidden, true, "...and it must stay hidden");
+eq(shownOnce(), true, "...and the one forced show is still spent");
+
+// (c) A column that is ALREADY HIDDEN on the very first run is force-shown
+//     once (that is the point of autoShowColumn)...
+freshInstall();
+columnPrefs = { [col.key]: { hidden: true } }; tagColumn().hidden = true;
+eq(await resetsAfter(), 1, "first run with the column hidden: it is force-shown once");
+eq(tagColumn().hidden, false, "...and it is visible");
+eq(shownOnce(), true, "...and that one show is recorded as spent");
+
+// (d) ...and only once: hiding it again sticks.
+userHides();
+eq(await resetsAfter(), 0, "after the one forced show, a column the user hides must stay hidden");
+eq(tagColumn().hidden, true, "...and it must stay hidden");
+
+// (e) With the preference off, the column is never touched - and the "once"
+//     is not spent, so turning the preference on later still gets its show.
+freshInstall();
+prefStore[Zotero.XiTags.PREFS.autoShowColumn] = false;
+columnPrefs = { [col.key]: { hidden: true } }; tagColumn().hidden = true;
+eq(await resetsAfter(), 0, "autoShowColumn off: a hidden column must not be force-shown");
+eq(tagColumn().hidden, true, "...and it stays hidden");
+eq(shownOnce(), undefined, "...and the forced show is not spent");
+prefStore[Zotero.XiTags.PREFS.autoShowColumn] = true;
+eq(await resetsAfter(), 1, "autoShowColumn turned on: the column is force-shown once");
+
+// Leave the harness as the later sections expect: the column visible.
+freshInstall();
+columnPrefs = {}; tagColumn().hidden = false;
 
 // ===========================================================================
 // 4b. The modal is larger and resizable, and remembers its size

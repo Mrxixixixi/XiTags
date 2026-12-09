@@ -1,0 +1,8 @@
+# Line endings are fixed here, not left to each machine's core.autocrlf:
+# the build zips the working copy into the xpi, so with autocrlf=true (the
+# Windows default) every text file in the package came out as CRLF while the
+# repository stores LF, and two machines produced different .xpi bytes.
+* text=auto eol=lf
+
+# Binary files: never convert, never diff as text.
+*.png binary

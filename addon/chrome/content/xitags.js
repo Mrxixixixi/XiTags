@@ -326,6 +326,14 @@
 		 * `hidden` setting (ItemTree#_getColumns). A stored `hidden: true` means
 		 * it was turned off in the column picker, which we must respect - so we
 		 * only ever override that once, on the very first run.
+		 *
+		 * `columnShownOnce` must be set on the first run WHETHER OR NOT
+		 * anything had to be forced. It used to be set only when the column
+		 * was force-shown, so on a fresh install - where the column is visible
+		 * by default and nothing is forced - it stayed false. The user then
+		 * hid the column in the column picker, and the next start saw "hidden,
+		 * never shown once" and switched it back on (once). Marking the first
+		 * run as spent either way is what makes the user's first choice stick.
 		 */
 		async showColumnOnce(win) {
 			try {
@@ -341,8 +349,11 @@
 				const columnPrefs = itemsView._getColumnPrefs ? itemsView._getColumnPrefs() : null;
 				const isHidden = !!(columnPrefs && columnPrefs[key] && columnPrefs[key].hidden);
 
-				// Already visible by default: nothing to do.
+				// Already visible by default: nothing to force. The first run
+				// still counts as spent, so that a column the user hides
+				// LATER is never switched back on.
 				if (!isHidden) {
+					Zotero.Prefs.set(PREFS.columnShownOnce, true, true);
 					return;
 				}
 				// Hidden, but only force-show it once. After that the user's
